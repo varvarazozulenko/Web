@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export function PageHeading({
+export function Heading({
   title,
   description,
   status,
@@ -19,3 +19,4 @@ export function PageHeading({
     </header>
   );
 }
+

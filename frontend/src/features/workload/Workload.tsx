@@ -7,7 +7,7 @@ import {
   LoaderCircle,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { PageHeading } from "../../components/PageHeading";
+import { Heading } from "../../components/Heading";
 import {
   createWorkloadClient,
   validateWorkloadFile,
@@ -28,12 +28,12 @@ type Generation =
 
 const sampleFile = new URL("./demo/workload-example.txt", import.meta.url).href;
 const columns = [
-  "Преподаватель",
-  "Дисциплина",
-  "Группа",
-  "Курс",
-  "Часы",
-  "Пар в неделю",
+  "РџСЂРµРїРѕРґР°РІР°С‚РµР»СЊ",
+  "Р”РёСЃС†РёРїР»РёРЅР°",
+  "Р“СЂСѓРїРїР°",
+  "РљСѓСЂСЃ",
+  "Р§Р°СЃС‹",
+  "РџР°СЂ РІ РЅРµРґРµР»СЋ",
 ];
 
 function errorMessage(error: unknown, fallback: string): string {
@@ -61,19 +61,19 @@ function ArchiveResult({
     <div className="archive-result">
       <CheckCircle2 size={21} aria-hidden="true" />
       <div className="result-details" role="status">
-        <strong>{isDemo ? "Пример архива готов" : "Архив готов"}</strong>
+        <strong>{isDemo ? "РџСЂРёРјРµСЂ Р°СЂС…РёРІР° РіРѕС‚РѕРІ" : "РђСЂС…РёРІ РіРѕС‚РѕРІ"}</strong>
         <span title={archive.filename}>{archive.filename}</span>
       </div>
       {href && (
         <a className="secondary-button" href={href} download={archive.filename}>
-          <Download size={17} aria-hidden="true" /> Скачать ZIP
+          <Download size={17} aria-hidden="true" /> РЎРєР°С‡Р°С‚СЊ ZIP
         </a>
       )}
     </div>
   );
 }
 
-export function WorkloadPage({ apiBase }: { apiBase?: string }) {
+export function Workload({ apiBase }: { apiBase?: string }) {
   const client = useMemo(() => createWorkloadClient(apiBase), [apiBase]);
   const isDemo = !apiBase?.trim();
   const [templates, setTemplates] = useState<Templates>({ phase: "loading" });
@@ -100,7 +100,7 @@ export function WorkloadPage({ apiBase }: { apiBase?: string }) {
             phase: "error",
             message: errorMessage(
               error,
-              "Не удалось загрузить шаблоны. Проверьте подключение.",
+              "РќРµ СѓРґР°Р»РѕСЃСЊ Р·Р°РіСЂСѓР·РёС‚СЊ С€Р°Р±Р»РѕРЅС‹. РџСЂРѕРІРµСЂСЊС‚Рµ РїРѕРґРєР»СЋС‡РµРЅРёРµ.",
             ),
           });
         }
@@ -116,7 +116,7 @@ export function WorkloadPage({ apiBase }: { apiBase?: string }) {
     if (!first) return;
     const validation =
       files.length > 1
-        ? "Выберите один TXT-файл."
+        ? "Р’С‹Р±РµСЂРёС‚Рµ РѕРґРёРЅ TXT-С„Р°Р№Р»."
         : validateWorkloadFile(first);
     setFileError(validation ?? null);
     setFile(validation ? null : first);
@@ -146,7 +146,7 @@ export function WorkloadPage({ apiBase }: { apiBase?: string }) {
           phase: "error",
           message: errorMessage(
             error,
-            "Не удалось связаться с сервером. Попробуйте ещё раз.",
+            "РќРµ СѓРґР°Р»РѕСЃСЊ СЃРІСЏР·Р°С‚СЊСЃСЏ СЃ СЃРµСЂРІРµСЂРѕРј. РџРѕРїСЂРѕР±СѓР№С‚Рµ РµС‰С‘ СЂР°Р·.",
           ),
         });
       }
@@ -157,25 +157,25 @@ export function WorkloadPage({ apiBase }: { apiBase?: string }) {
 
   const templatePlaceholder =
     templates.phase === "loading"
-      ? "Загрузка шаблонов…"
+      ? "Р—Р°РіСЂСѓР·РєР° С€Р°Р±Р»РѕРЅРѕРІвЂ¦"
       : templates.phase === "error"
-        ? "Шаблоны недоступны"
+        ? "РЁР°Р±Р»РѕРЅС‹ РЅРµРґРѕСЃС‚СѓРїРЅС‹"
         : templates.items.length === 0
-          ? "Пока нет доступных шаблонов"
-          : "Выберите шаблон";
+          ? "РџРѕРєР° РЅРµС‚ РґРѕСЃС‚СѓРїРЅС‹С… С€Р°Р±Р»РѕРЅРѕРІ"
+          : "Р’С‹Р±РµСЂРёС‚Рµ С€Р°Р±Р»РѕРЅ";
 
   return (
     <>
-      <PageHeading
-        title="Нагрузка преподавателей"
-        description="Сформируйте Word-документы по данным о преподавательской нагрузке."
+      <Heading
+        title="РќР°РіСЂСѓР·РєР° РїСЂРµРїРѕРґР°РІР°С‚РµР»РµР№"
+        description="РЎС„РѕСЂРјРёСЂСѓР№С‚Рµ Word-РґРѕРєСѓРјРµРЅС‚С‹ РїРѕ РґР°РЅРЅС‹Рј Рѕ РїСЂРµРїРѕРґР°РІР°С‚РµР»СЊСЃРєРѕР№ РЅР°РіСЂСѓР·РєРµ."
       />
       <div className="workload-grid">
         <section
           className="panel workload-panel"
           aria-labelledby="generation-title"
         >
-          <h2 id="generation-title">Параметры генерации</h2>
+          <h2 id="generation-title">РџР°СЂР°РјРµС‚СЂС‹ РіРµРЅРµСЂР°С†РёРё</h2>
           <form onSubmit={generate} aria-busy={isGenerating}>
             <div className="form-fields">
               <SourceFileField
@@ -187,7 +187,7 @@ export function WorkloadPage({ apiBase }: { apiBase?: string }) {
               />
               <div className="field">
                 <label className="field-label" htmlFor="workload-template">
-                  Шаблон документа
+                  РЁР°Р±Р»РѕРЅ РґРѕРєСѓРјРµРЅС‚Р°
                 </label>
                 <div className="select-wrap">
                   <select
@@ -228,7 +228,7 @@ export function WorkloadPage({ apiBase }: { apiBase?: string }) {
                         setAttempt(attempt + 1);
                       }}
                     >
-                      Повторить загрузку
+                      РџРѕРІС‚РѕСЂРёС‚СЊ Р·Р°РіСЂСѓР·РєСѓ
                     </button>
                   </div>
                 )}
@@ -249,10 +249,10 @@ export function WorkloadPage({ apiBase }: { apiBase?: string }) {
                 ) : (
                   <FileArchive size={18} aria-hidden="true" />
                 )}
-                {isGenerating ? "Формируем архив…" : "Сформировать ZIP"}
+                {isGenerating ? "Р¤РѕСЂРјРёСЂСѓРµРј Р°СЂС…РёРІвЂ¦" : "РЎС„РѕСЂРјРёСЂРѕРІР°С‚СЊ ZIP"}
               </button>
               {isDemo && (
-                <p className="hint">В демо скачивается архив с примером.</p>
+                <p className="hint">Р’ РґРµРјРѕ СЃРєР°С‡РёРІР°РµС‚СЃСЏ Р°СЂС…РёРІ СЃ РїСЂРёРјРµСЂРѕРј.</p>
               )}
             </div>
             {generation.phase === "error" && (
@@ -268,27 +268,28 @@ export function WorkloadPage({ apiBase }: { apiBase?: string }) {
         <aside className="panel format-panel" aria-labelledby="format-title">
           <div className="format-heading">
             <FileText size={19} aria-hidden="true" />
-            <h2 id="format-title">Формат файла</h2>
+            <h2 id="format-title">Р¤РѕСЂРјР°С‚ С„Р°Р№Р»Р°</h2>
           </div>
-          <p>В каждой строке шесть столбцов, разделённых табуляцией.</p>
+          <p>Р’ РєР°Р¶РґРѕР№ СЃС‚СЂРѕРєРµ С€РµСЃС‚СЊ СЃС‚РѕР»Р±С†РѕРІ, СЂР°Р·РґРµР»С‘РЅРЅС‹С… С‚Р°Р±СѓР»СЏС†РёРµР№.</p>
           <ol className="format-columns">
             {columns.map((column) => (
               <li key={column}>{column}</li>
             ))}
           </ol>
           <p>
-            После каждого преподавателя добавьте строку <strong>ИТОГО</strong> с
-            общим числом часов и пар.
+            РџРѕСЃР»Рµ РєР°Р¶РґРѕРіРѕ РїСЂРµРїРѕРґР°РІР°С‚РµР»СЏ РґРѕР±Р°РІСЊС‚Рµ СЃС‚СЂРѕРєСѓ <strong>РРўРћР“Рћ</strong> СЃ
+            РѕР±С‰РёРј С‡РёСЃР»РѕРј С‡Р°СЃРѕРІ Рё РїР°СЂ.
           </p>
           <a
             className="text-action"
             href={sampleFile}
-            download="пример-нагрузки.txt"
+            download="РїСЂРёРјРµСЂ-РЅР°РіСЂСѓР·РєРё.txt"
           >
-            <Download size={17} aria-hidden="true" /> Скачать пример TXT
+            <Download size={17} aria-hidden="true" /> РЎРєР°С‡Р°С‚СЊ РїСЂРёРјРµСЂ TXT
           </a>
         </aside>
       </div>
     </>
   );
 }
+

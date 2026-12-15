@@ -1,8 +1,8 @@
-﻿import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useSearchParams } from "react-router";
 import { api, groups, records, type Student } from "./model";
-import { PageHeading } from "../../components/PageHeading";
+import { Heading } from "../../components/Heading";
 const monthNames = [
   "Январь",
   "Февраль",
@@ -19,7 +19,7 @@ const monthNames = [
 ];
 const weekNames = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
 const iso = (d: Date) => d.toISOString().slice(0, 10);
-export function AttendancePage() {
+export function Attendance() {
   const [params, setParams] = useSearchParams();
   const [items, setItems] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
@@ -83,7 +83,7 @@ export function AttendancePage() {
     setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1));
   return (
     <>
-      <PageHeading
+      <Heading
         title="Журнал посещаемости"
         description="Контроль посещаемости студентов по учебным группам."
       />
@@ -313,3 +313,4 @@ export function AttendancePage() {
     </>
   );
 }
+

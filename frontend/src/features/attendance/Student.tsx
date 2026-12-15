@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { api, type AttendanceRecord, type Student } from "./model";
-import { PageHeading } from "../../components/PageHeading";
-export function StudentPage() {
+import { Heading } from "../../components/Heading";
+export function Student() {
   const { studentId = "" } = useParams();
   const navigate = useNavigate();
   const [student, setStudent] = useState<Student>();
@@ -11,15 +11,15 @@ export function StudentPage() {
     api.student(studentId).then(setStudent);
     api.attendance(studentId).then(setRecords);
   }, [studentId]);
-  if (!student) return <p>Загрузка карточки…</p>;
+  if (!student) return <p>Р—Р°РіСЂСѓР·РєР° РєР°СЂС‚РѕС‡РєРёвЂ¦</p>;
   return (
     <>
-      <PageHeading
+      <Heading
         title={student.fullName}
-        description={`Группа ${student.groupId === "it-924-1" ? "ИТ-9.24.1" : student.groupId === "it-924-2" ? "ИТ-9.24.2" : "ПИ-9.24.1"}`}
+        description={`Р“СЂСѓРїРїР° ${student.groupId === "it-924-1" ? "РРў-9.24.1" : student.groupId === "it-924-2" ? "РРў-9.24.2" : "РџР-9.24.1"}`}
       />
       <button className="secondary-button" onClick={() => navigate(-1)}>
-        ← Назад
+        в†ђ РќР°Р·Р°Рґ
       </button>
       <div className="student-grid">
         <section className="panel student-summary">
@@ -30,22 +30,22 @@ export function StudentPage() {
               .join("")
               .slice(0, 2)}
           </div>
-          <h2>Посещаемость</h2>
+          <h2>РџРѕСЃРµС‰Р°РµРјРѕСЃС‚СЊ</h2>
           <dl>
-            <dt>Всего пар</dt>
+            <dt>Р’СЃРµРіРѕ РїР°СЂ</dt>
             <dd>{student.totalLessons}</dd>
-            <dt>Пропущено</dt>
+            <dt>РџСЂРѕРїСѓС‰РµРЅРѕ</dt>
             <dd>{student.missed}</dd>
-            <dt>Процент</dt>
+            <dt>РџСЂРѕС†РµРЅС‚</dt>
             <dd>
               {Math.round((1 - student.missed / student.totalLessons) * 100)}%
             </dd>
           </dl>
         </section>
         <section className="panel">
-          <h2>История пропусков</h2>
+          <h2>РСЃС‚РѕСЂРёСЏ РїСЂРѕРїСѓСЃРєРѕРІ</h2>
           {records.filter((r) => r.status !== "present").length === 0 ? (
-            <p className="hint">Пропусков нет</p>
+            <p className="hint">РџСЂРѕРїСѓСЃРєРѕРІ РЅРµС‚</p>
           ) : (
             <ul className="absence-list">
               {records
@@ -54,12 +54,12 @@ export function StudentPage() {
                   <li key={r.id}>
                     <strong>{r.date}</strong>
                     <span>
-                      {r.subject} ·{" "}
+                      {r.subject} В·{" "}
                       {r.status === "excused"
-                        ? "уважительная причина"
+                        ? "СѓРІР°Р¶РёС‚РµР»СЊРЅР°СЏ РїСЂРёС‡РёРЅР°"
                         : r.status === "sick"
-                          ? "болезнь"
-                          : "неуважительная причина"}
+                          ? "Р±РѕР»РµР·РЅСЊ"
+                          : "РЅРµСѓРІР°Р¶РёС‚РµР»СЊРЅР°СЏ РїСЂРёС‡РёРЅР°"}
                     </span>
                   </li>
                 ))}
@@ -69,10 +69,11 @@ export function StudentPage() {
       </div>
       <Link
         className="text-action"
-        to={`/attendance?group=${encodeURIComponent(student.groupId === "it-924-1" ? "ИТ-9.24.1" : student.groupId === "it-924-2" ? "ИТ-9.24.2" : "ПИ-9.24.1")}`}
+        to={`/attendance?group=${encodeURIComponent(student.groupId === "it-924-1" ? "РРў-9.24.1" : student.groupId === "it-924-2" ? "РРў-9.24.2" : "РџР-9.24.1")}`}
       >
-        Вернуться к журналу
+        Р’РµСЂРЅСѓС‚СЊСЃСЏ Рє Р¶СѓСЂРЅР°Р»Сѓ
       </Link>
     </>
   );
 }
+
