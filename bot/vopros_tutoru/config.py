@@ -53,10 +53,7 @@ class Settings:
     db_file: str
     app_env: str
     log_level: str
-<<<<<<< HEAD
     backend_url: str
-=======
->>>>>>> 5faa0561e82c58d5902cd94ac51e3ba2bddba47a
 
 
 settings = Settings(
@@ -65,10 +62,7 @@ settings = Settings(
     db_file=os.getenv("DB_FILE", str(BASE_DIR / "bot_data.db")).strip(),
     app_env=os.getenv("APP_ENV", "development").strip().lower(),
     log_level=_log_level(),
-<<<<<<< HEAD
     backend_url=os.getenv("BACKEND_URL", "http://backend:8000").strip(),
-=======
->>>>>>> 5faa0561e82c58d5902cd94ac51e3ba2bddba47a
 )
 
 if not settings.db_file:

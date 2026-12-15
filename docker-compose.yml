@@ -59,7 +59,7 @@ services:
 
   bot:
     build:
-      context: ./vopros_tutoru
+      context: ./bot/vopros_tutoru
       dockerfile: Dockerfile
     environment:
       BOT_TOKEN: ${BOT_TOKEN:?BOT_TOKEN is required}
