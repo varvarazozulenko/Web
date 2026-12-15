@@ -62,7 +62,13 @@ export function createWorkloadClient(apiBase?: string): WorkloadClient {
 
       const response = await fetch(`${base}/workload/templates`, { signal });
       await requireSuccess(response, 'Не удалось получить шаблоны');
-      return response.json();
+      const templates: unknown = await response.json().catch(() => null);
+      if (!Array.isArray(templates) || !templates.every((template: WorkloadTemplate | null) => (
+        typeof template?.id === 'string' && typeof template?.name === 'string'
+      ))) {
+        throw new Error('Сервер вернул список шаблонов в неожиданном формате.');
+      }
+      return templates;
     },
 
     async generate(file, templateId, signal) {
