@@ -23,3 +23,4 @@ export const navigation = [
     items: [{ path: '/knowledge', label: 'Инструкции', title: 'База инструкций', icon: BookOpen }],
   },
 ];
+

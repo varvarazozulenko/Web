@@ -4,6 +4,8 @@ import { AppLayout } from '../components/AppLayout';
 import { PageHeading } from '../components/PageHeading';
 import { WorkloadPage } from '../features/workload/WorkloadPage';
 import { navigation, workloadPath } from './routes';
+import { AttendancePage } from '../features/attendance/AttendancePage';
+import { StudentPage } from '../features/attendance/StudentPage';
 
 function PendingPage({ title, unknown = false }: { title: string; unknown?: boolean }) {
   return (
@@ -19,7 +21,7 @@ function PendingPage({ title, unknown = false }: { title: string; unknown?: bool
   );
 }
 
-const pendingRoutes = navigation.flatMap(({ items }) => items).filter(({ path }) => path !== workloadPath);
+const pendingRoutes = navigation.flatMap(({ items }) => items).filter(({ path }) => path !== workloadPath && path !== '/attendance');
 
 export function App() {
   return (
@@ -27,6 +29,8 @@ export function App() {
       <Route element={<AppLayout />}>
         <Route index element={<Navigate to={workloadPath} replace />} />
         <Route path={workloadPath} element={<WorkloadPage apiBase={import.meta.env.VITE_WORKLOAD_API_BASE} />} />
+        <Route path="/attendance" element={<AttendancePage />} />
+        <Route path="/student/:studentId" element={<StudentPage />} />
         {pendingRoutes.map(({ path, title }) => (
           <Route key={path} path={path} element={<PendingPage title={title} />} />
         ))}

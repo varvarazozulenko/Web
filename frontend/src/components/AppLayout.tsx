@@ -21,7 +21,7 @@ export function AppLayout() {
         <div className="sidebar-header">
           <Link className="brand" to={workloadPath} onClick={() => setMenuOpen(false)}>
             <span className="brand-mark" aria-hidden="true"><BookOpen size={19} /></span>
-            Кафедра
+            <span>Кафедра</span>
           </Link>
           <button
             className="icon-button menu-button"
@@ -57,7 +57,7 @@ export function AppLayout() {
           <div className="topbar">
             <div className="topbar-inner">
               <span>{group.title}</span>
-              <ChevronRight size={14} aria-hidden="true" />
+              <span className="crumb-slash">/</span>
               <strong>{page.label}</strong>
             </div>
           </div>
