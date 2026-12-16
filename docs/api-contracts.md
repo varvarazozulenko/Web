@@ -1,49 +1,47 @@
-# API-контракт
+# API contract
 
-Base URL: `/api/v1`. Интерактивная OpenAPI-документация: `/docs`, ReDoc: `/redoc`.
-Сервисные проверки находятся вне versioned API: `/health/live` и `/health/ready`.
+Base URL: `/api/v1`. OpenAPI: `/docs`; ReDoc: `/redoc`. Health endpoints are `/health/live` and `/health/ready`.
 
-## Общие правила
+## Shared rules
 
-- JSON в UTF-8.
-- UUID передаются строками, даты — ISO 8601 с timezone.
-- Для защищённых маршрутов: `Authorization: Bearer <access_token>`.
-- Каждый ответ содержит `X-Request-ID`. Клиент может передать свой ID для трассировки.
-- Ошибки имеют один формат:
+- JSON is UTF-8. IDs are UUID strings, dates use `YYYY-MM-DD`.
+- Protected routes require `Authorization: Bearer <access_token>`.
+- Errors use `{ "error": { "code": "...", "message": "..." }, "request_id": "..." }`.
+- Collection routes return an empty array when there are no records.
 
-```json
-{
-  "error": {
-    "code": "NOT_FOUND",
-    "message": "Group not found",
-    "field": null,
-    "details": null
-  },
-  "request_id": "uuid"
-}
-```
+## Authentication
 
-Коды: `VALIDATION_ERROR`, `AUTHENTICATION_REQUIRED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `SERVICE_UNAVAILABLE`, `INTERNAL_SERVER_ERROR`.
-
-## Системные маршруты
-
-| Метод | Путь | Назначение |
-|---|---|---|
-| GET | `/health/live` | Процесс запущен |
-| GET | `/health/ready` | Backend может подключиться к БД |
-| GET | `/` | Метаданные сервиса |
-
-## Аутентификация
-
-| Метод | Путь | Доступ |
-|---|---|---|
-| POST | `/auth/login` | Публичный |
+| Method | Path | Access |
+| --- | --- | --- |
+| POST | `/auth/register` | Public; creates a teacher account |
+| POST | `/auth/login` | Public |
 | GET | `/auth/me` | Bearer |
 
-`POST /auth/login` принимает `{ "email": "...", "password": "..." }` и возвращает `{ "access_token": "...", "token_type": "bearer" }`.
+## Groups and students
 
-## Пользователи и группы
+| Method | Path | Access |
+| --- | --- | --- |
+| GET | `/groups` | Any authenticated user |
+| GET | `/groups/{group_id}` | Any authenticated user |
+| GET | `/groups/{group_id}/students` | Any authenticated user |
+| POST | `/groups` | Admin |
+| GET | `/students` and `/students/{student_id}` | Any authenticated user |
+| POST | `/students` | Admin |
 
-Маршруты `/users` и `/groups` доступны администратору. Создание пользователя допускает роли `student`, `teacher`, `tutor`, `admin`; `group_id` может быть задан только студенту.
+## Attendance and statistics
 
-Подробные схемы генерируются из Pydantic-моделей в OpenAPI и являются источником истины.
+`GET /attendance?group_id=&student_id=&from=&to=` filters by UUID and inclusive dates. Records contain `id`, `student_id`, `lesson_date`, `subject`, `teacher`, `room`, `time`, and status `present | unexcused | excused | sick`. Authenticated teachers, tutors and admins can create records with `POST /attendance`.
+
+`GET /statistics/attendance?group_id=&student_id=&from=&to=` returns student totals and absence types, weekly aggregates, group totals, weekday/time-slot aggregates, and an equal-length previous period comparison when both dates are supplied.
+
+## Performance
+
+`GET /performance?group_id=&student_id=&status=&from=&to=` returns assessment checkpoints. Statuses: `submitted | pending | overdue`. `POST /performance` creates records; `score` is nullable and cannot exceed `max_score`.
+
+## Workload
+
+`GET /workload/templates` returns current server templates. `POST /workload/generate` accepts multipart fields `file` and `template_id`; UTF-8 TAB-separated file rows have six columns. An `ИТОГО` summary row is ignored. The response is a ZIP with one DOCX per instructor. The upload limit is 10 MB.
+
+## Azololys
+
+An external API URL, authentication scheme and resource contract are not configured in this repository. The frontend currently uses the local database-backed endpoints above. Add a connector only after the Azololys contract is supplied; no external data is simulated in the frontend.

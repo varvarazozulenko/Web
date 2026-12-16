@@ -8,6 +8,10 @@ from app.api.users import router as users_router
 from app.api.groups import router as groups_router
 from app.api.students import router as students_router
 from app.api.health import router as health_router
+from app.api.attendance import router as attendance_router
+from app.api.performance import router as performance_router
+from app.api.statistics import router as statistics_router
+from app.api.workload import router as workload_router
 from app.core.config import settings
 from app.core.errors import install_error_handlers
 
@@ -24,6 +28,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
+    allow_origin_regex=r"https?://(localhost|127\.0\.0\.1)(:\d+)?",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -65,6 +70,10 @@ app.include_router(
 )
 
 app.include_router(health_router)
+app.include_router(attendance_router, prefix="/api/v1")
+app.include_router(performance_router, prefix="/api/v1")
+app.include_router(statistics_router, prefix="/api/v1")
+app.include_router(workload_router, prefix="/api/v1")
 
 
 @app.get("/", tags=["System"])

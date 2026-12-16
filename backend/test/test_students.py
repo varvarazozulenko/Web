@@ -69,7 +69,7 @@ async def test_get_nonexistent_student(client, auth_headers):
 
 
 @pytest.mark.asyncio
-async def test_teacher_cannot_get_students(client, test_data):
+async def test_teacher_can_get_students(client, test_data):
     response = await client.get(
         "/api/v1/students",
         headers={
@@ -77,7 +77,8 @@ async def test_teacher_cannot_get_students(client, test_data):
         },
     )
 
-    assert response.status_code == 403
+    assert response.status_code == 200
+    assert any(student["id"] == test_data["student_id"] for student in response.json())
 
 
 @pytest.mark.asyncio

@@ -2,15 +2,19 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from pydantic import BaseModel, EmailStr, Field
 
 from app.api.dependencies import get_current_user
 from app.core.security import (
     create_access_token,
+    hash_password,
     verify_password,
 )
 from app.database.connection import get_db
 from app.models.user import User
+from app.models.role import Role
 from app.schemas.auth import (
     CurrentUserResponse,
     LoginRequest,
@@ -18,6 +22,31 @@ from app.schemas.auth import (
 )
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+
+class RegisterRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
+    full_name: str = Field(min_length=3, max_length=255)
+
+
+@router.post("/register", status_code=status.HTTP_201_CREATED, response_model=CurrentUserResponse)
+async def register(data: RegisterRequest, session: Annotated[AsyncSession, Depends(get_db)]):
+    exists = await session.scalar(select(User.id).where(User.email == data.email))
+    if exists:
+        raise HTTPException(status_code=409, detail="User with this email already exists")
+    role = await session.get(Role, "teacher")
+    if role is None:
+        raise HTTPException(status_code=503, detail="Teacher role is not configured")
+    user = User(email=data.email, password_hash=hash_password(data.password), full_name=data.full_name, role_id="teacher")
+    session.add(user)
+    try:
+        await session.commit()
+    except IntegrityError:
+        await session.rollback()
+        raise HTTPException(status_code=409, detail="User with this email already exists")
+    await session.refresh(user)
+    return user
 
 @router.post("/login", response_model=TokenResponse)
 async def login(

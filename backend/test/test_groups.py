@@ -70,7 +70,7 @@ async def test_get_nonexistent_group(client, auth_headers):
 
 
 @pytest.mark.asyncio
-async def test_teacher_cannot_get_groups(client, test_data):
+async def test_teacher_can_get_groups(client, test_data):
     response = await client.get(
         "/api/v1/groups",
         headers={
@@ -78,7 +78,8 @@ async def test_teacher_cannot_get_groups(client, test_data):
         },
     )
 
-    assert response.status_code == 403
+    assert response.status_code == 200
+    assert any(group["id"] == test_data["group_id"] for group in response.json())
 
 
 @pytest.mark.asyncio

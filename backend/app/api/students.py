@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.permissions import require_roles
+from app.api.dependencies import get_current_user
 from app.database.connection import get_db
 from app.models.group import Group
 from app.models.student import Student
@@ -24,6 +25,7 @@ DatabaseSession = Annotated[
     AsyncSession,
     Depends(get_db),
 ]
+AuthenticatedUser = Annotated[User, Depends(get_current_user)]
 
 @router.post(
     "",
@@ -75,7 +77,7 @@ async def create_student(
 )
 async def get_students(
     session: DatabaseSession,
-    current_user: AdminUser,
+    current_user: AuthenticatedUser,
 ):
     result = await session.execute(
         select(Student).order_by(Student.full_name)
@@ -91,7 +93,7 @@ async def get_students(
 async def get_student(
     student_id: UUID,
     session: DatabaseSession,
-    current_user: AdminUser,
+    current_user: AuthenticatedUser,
 ):
     result = await session.execute(
         select(Student).where(Student.id == student_id)

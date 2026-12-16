@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.permissions import require_roles
+from app.api.dependencies import get_current_user
 from app.database.connection import get_db
 from app.models.group import Group
 from app.models.student import Student
@@ -25,6 +26,7 @@ AdminUser = Annotated[
     User,
     Depends(require_roles("admin")),
 ]
+AuthenticatedUser = Annotated[User, Depends(get_current_user)]
 
 DatabaseSession = Annotated[
     AsyncSession,
@@ -81,7 +83,7 @@ async def create_group(
 )
 async def get_groups(
     session: DatabaseSession,
-    current_user: AdminUser,
+    current_user: AuthenticatedUser,
 ):
     result = await session.execute(
         select(Group).order_by(Group.course, Group.name)
@@ -97,7 +99,7 @@ async def get_groups(
 async def get_group(
     group_id: UUID,
     session: DatabaseSession,
-    current_user: AdminUser,
+    current_user: AuthenticatedUser,
 ):
     result = await session.execute(
         select(Group).where(Group.id == group_id)
@@ -121,7 +123,7 @@ async def get_group(
 async def get_group_students(
     group_id: UUID,
     session: DatabaseSession,
-    current_user: AdminUser,
+    current_user: AuthenticatedUser,
 ):
     result = await session.execute(
         select(Group).where(Group.id == group_id)

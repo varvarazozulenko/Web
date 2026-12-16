@@ -1,3 +1,8 @@
+import { useEffect, useMemo, useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
 import {
   CheckCircle2,
   ChevronDown,
@@ -6,241 +11,166 @@ import {
   FileText,
   LoaderCircle,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Heading } from "../../components/Heading";
 import {
   createWorkloadClient,
   validateWorkloadFile,
   type WorkloadArchive,
-  type WorkloadTemplate,
 } from "./api";
 import { SourceFileField } from "./SourceFileField";
 
-type Templates =
-  | { phase: "loading" }
-  | { phase: "ready"; items: WorkloadTemplate[] }
-  | { phase: "error"; message: string };
-
-type Generation =
-  | { phase: "idle" | "generating" }
-  | { phase: "error"; message: string }
-  | { phase: "ready"; archive: WorkloadArchive };
-
-const sampleFile = new URL("./demo/workload-example.txt", import.meta.url).href;
+const WorkloadFormSchema = z.object({
+  file: z.instanceof(File).nullable(),
+  templateId: z.string().min(1, "Выберите шаблон"),
+});
+type WorkloadForm = z.infer<typeof WorkloadFormSchema>;
 const columns = [
-  "РџСЂРµРїРѕРґР°РІР°С‚РµР»СЊ",
+  "Преподаватель",
   "Дисциплина",
-  "Р“СЂСѓРїРїР°",
-  "РљСѓСЂСЃ",
-  "Р§Р°СЃС‹",
-  "РџР°СЂ РІ РЅРµРґРµР»СЋ",
+  "Группа",
+  "Курс",
+  "Часы",
+  "Пар в неделю",
 ];
 
-function errorMessage(error: unknown, fallback: string): string {
-  return error instanceof Error && error.name !== "TypeError"
-    ? error.message
-    : fallback;
-}
-
-function ArchiveResult({
-  archive,
-  isDemo,
-}: {
-  archive: WorkloadArchive;
-  isDemo: boolean;
-}) {
+function ArchiveResult({ archive }: { archive: WorkloadArchive }) {
   const [href, setHref] = useState<string>();
-
   useEffect(() => {
     const url = URL.createObjectURL(archive.file);
     setHref(url);
     return () => URL.revokeObjectURL(url);
   }, [archive]);
-
   return (
     <div className="archive-result">
       <CheckCircle2 size={21} aria-hidden="true" />
       <div className="result-details" role="status">
-        <strong>{isDemo ? "Пример архива готов" : "Архив готов"}</strong>
+        <strong>Архив документов готов</strong>
         <span title={archive.filename}>{archive.filename}</span>
       </div>
       {href && (
         <a className="secondary-button" href={href} download={archive.filename}>
-          <Download size={17} aria-hidden="true" /> РЎРєР°С‡Р°С‚СЊ ZIP
+          <Download size={17} aria-hidden="true" /> Скачать ZIP
         </a>
       )}
     </div>
   );
 }
 
-export function Workload({ apiBase }: { apiBase?: string }) {
-  const client = useMemo(() => createWorkloadClient(apiBase), [apiBase]);
-  const isDemo = !apiBase?.trim();
-  const [templates, setTemplates] = useState<Templates>({ phase: "loading" });
-  const [templateId, setTemplateId] = useState("");
-  const [attempt, setAttempt] = useState(0);
-  const [file, setFile] = useState<File | null>(null);
-  const [fileError, setFileError] = useState<string | null>(null);
-  const [generation, setGeneration] = useState<Generation>({ phase: "idle" });
-  const generationRequest = useRef<AbortController | null>(null);
-  const isGenerating = generation.phase === "generating";
-
+export function Workload() {
+  const client = useMemo(() => createWorkloadClient(), []);
+  const templates = useQuery({
+    queryKey: ["workload-templates"],
+    queryFn: ({ signal }) => client.listTemplates(signal),
+    staleTime: 60_000,
+  });
+  const {
+    register,
+    watch,
+    setValue,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<WorkloadForm>({
+    resolver: zodResolver(WorkloadFormSchema),
+    defaultValues: { file: null, templateId: "" },
+  });
+  const file = watch("file");
+  const templateId = watch("templateId");
   useEffect(() => {
-    const request = new AbortController();
-    client
-      .listTemplates(request.signal)
-      .then((items) => {
-        if (request.signal.aborted) return;
-        setTemplates({ phase: "ready", items });
-        setTemplateId(items.length === 1 ? items[0].id : "");
-      })
-      .catch((error: unknown) => {
-        if (!request.signal.aborted) {
-          setTemplates({
-            phase: "error",
-            message: errorMessage(
-              error,
-              "Не удалось загрузить шаблоны. Проверьте подключение.",
-            ),
-          });
-        }
-      });
-
-    return () => request.abort();
-  }, [client, attempt]);
-
-  useEffect(() => () => generationRequest.current?.abort(), []);
-
-  function selectFiles(files: FileList) {
-    const first = files[0];
-    if (!first) return;
-    const validation =
-      files.length > 1
-        ? "Выберите один TXT-файл."
-        : validateWorkloadFile(first);
-    setFileError(validation ?? null);
-    setFile(validation ? null : first);
-    setGeneration({ phase: "idle" });
-  }
-
-  function removeFile() {
-    setFile(null);
-    setFileError(null);
-    setGeneration({ phase: "idle" });
-  }
-
-  async function generate(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!file || !templateId || generationRequest.current) return;
-
-    const request = new AbortController();
-    generationRequest.current = request;
-    setGeneration({ phase: "generating" });
-
-    try {
-      const archive = await client.generate(file, templateId, request.signal);
-      if (!request.signal.aborted) setGeneration({ phase: "ready", archive });
-    } catch (error) {
-      if (!request.signal.aborted) {
-        setGeneration({
-          phase: "error",
-          message: errorMessage(
-            error,
-            "РќРµ СѓРґР°Р»РѕСЃСЊ СЃРІСЏР·Р°С‚СЊСЃСЏ СЃ СЃРµСЂРІРµСЂРѕРј. РџРѕРїСЂРѕР±СѓР№С‚Рµ РµС‰С‘ СЂР°Р·.",
-          ),
-        });
-      }
-    } finally {
-      generationRequest.current = null;
-    }
-  }
-
-  const templatePlaceholder =
-    templates.phase === "loading"
-      ? "Загрузка шаблонов…"
-      : templates.phase === "error"
-        ? "Шаблоны недоступны"
-        : templates.items.length === 0
-          ? "РџРѕРєР° РЅРµС‚ РґРѕСЃС‚СѓРїРЅС‹С… С€Р°Р±Р»РѕРЅРѕРІ"
-          : "Выберите шаблон";
+    if (!templateId && templates.data?.length === 1)
+      setValue("templateId", templates.data[0].id);
+  }, [templates.data, templateId, setValue]);
+  const mutation = useMutation({
+    mutationFn: ({
+      file: selected,
+      template,
+    }: {
+      file: File;
+      template: string;
+    }) => client.generate(selected, template),
+  });
+  const fileError = file ? validateWorkloadFile(file) : undefined;
+  const onSubmit = handleSubmit(
+    ({ file: selected, templateId: selectedTemplate }) => {
+      if (!selected) return;
+      mutation.mutate({ file: selected, template: selectedTemplate });
+    },
+  );
 
   return (
     <>
       <Heading
-        title="РќР°РіСЂСѓР·РєР° РїСЂРµРїРѕРґР°РІР°С‚РµР»РµР№"
-        description="РЎС„РѕСЂРјРёСЂСѓР№С‚Рµ Word-РґРѕРєСѓРјРµРЅС‚С‹ РїРѕ РґР°РЅРЅС‹Рј Рѕ РїСЂРµРїРѕРґР°РІР°С‚РµР»СЊСЃРєРѕР№ РЅР°РіСЂСѓР·РєРµ."
+        title="Нагрузка преподавателей"
+        description="Пакетная генерация индивидуальных документов из ведомости в формате TSV/UTF-8."
       />
       <div className="workload-grid">
-        <section
-          className="panel workload-panel"
-          aria-labelledby="generation-title"
-        >
-          <h2 id="generation-title">Параметры генерации</h2>
-          <form onSubmit={generate} aria-busy={isGenerating}>
+        <section className="panel workload-panel">
+          <h2>Параметры генерации</h2>
+          <form
+            onSubmit={(event) => void onSubmit(event)}
+            aria-busy={mutation.isPending}
+          >
             <div className="form-fields">
               <SourceFileField
                 file={file}
-                error={fileError}
-                disabled={isGenerating}
-                onSelect={selectFiles}
-                onRemove={removeFile}
+                error={fileError ?? null}
+                disabled={mutation.isPending}
+                onSelect={(files) => {
+                  const selected = files.item(0);
+                  setValue("file", selected, { shouldValidate: true });
+                  mutation.reset();
+                }}
+                onRemove={() => {
+                  setValue("file", null, { shouldValidate: true });
+                  mutation.reset();
+                }}
               />
-              <div className="field">
-                <label className="field-label" htmlFor="workload-template">
-                  Шаблон документа
-                </label>
+              <label className="field">
+                <span className="field-label">Шаблон документа</span>
                 <div className="select-wrap">
                   <select
-                    id="workload-template"
-                    value={templateId}
+                    className="text-input"
                     disabled={
-                      isGenerating ||
-                      templates.phase !== "ready" ||
-                      templates.items.length === 0
+                      mutation.isPending ||
+                      templates.isLoading ||
+                      !templates.data?.length
                     }
-                    onChange={(event) => {
-                      setTemplateId(event.target.value);
-                      setGeneration({ phase: "idle" });
-                    }}
+                    {...register("templateId")}
                   >
-                    <option value="" disabled>
-                      {templatePlaceholder}
+                    <option value="">
+                      {templates.isLoading
+                        ? "Загрузка шаблонов…"
+                        : templates.data?.length
+                          ? "Выберите шаблон"
+                          : "Нет доступных шаблонов"}
                     </option>
-                    {templates.phase === "ready" &&
-                      templates.items.map(({ id, name }) => (
-                        <option key={id} value={id}>
-                          {name}
-                        </option>
-                      ))}
+                    {templates.data?.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
                   </select>
                   <ChevronDown size={18} aria-hidden="true" />
                 </div>
-                {templates.phase === "error" && (
-                  <div className="template-error">
-                    <p className="field-error" role="alert">
-                      {templates.message}
-                    </p>
-                    <button
-                      className="text-action"
-                      type="button"
-                      onClick={() => {
-                        setTemplates({ phase: "loading" });
-                        setAttempt(attempt + 1);
-                      }}
-                    >
-                      Повторить загрузку
-                    </button>
-                  </div>
+                {errors.templateId && (
+                  <small className="field-error">
+                    {errors.templateId.message}
+                  </small>
                 )}
-              </div>
+              </label>
             </div>
             <div className="form-actions">
               <button
                 className="primary-button"
                 type="submit"
-                disabled={!file || !templateId || isGenerating}
+                disabled={
+                  !file ||
+                  Boolean(fileError) ||
+                  !templateId ||
+                  mutation.isPending ||
+                  !templates.data?.length
+                }
               >
-                {isGenerating ? (
+                {mutation.isPending ? (
                   <LoaderCircle
                     className="spinner"
                     size={18}
@@ -249,47 +179,67 @@ export function Workload({ apiBase }: { apiBase?: string }) {
                 ) : (
                   <FileArchive size={18} aria-hidden="true" />
                 )}
-                {isGenerating ? "Формируем архив…" : "Сформировать ZIP"}
+                {mutation.isPending ? "Формируем архив…" : "Сформировать ZIP"}
               </button>
-              {isDemo && (
-                <p className="hint">В демо скачивается архив с примером.</p>
-              )}
+              <button
+                className="secondary-button"
+                type="button"
+                disabled={templates.isFetching}
+                onClick={() => void templates.refetch()}
+              >
+                {templates.isFetching ? "Обновление…" : "Обновить шаблоны"}
+              </button>
             </div>
-            {generation.phase === "error" && (
+            {templates.isError && (
               <p className="error-box" role="alert">
-                {generation.message}
+                {templates.error.message}{" "}
+                <button
+                  type="button"
+                  className="text-action"
+                  onClick={() => void templates.refetch()}
+                >
+                  Повторить
+                </button>
               </p>
             )}
-            {generation.phase === "ready" && (
-              <ArchiveResult archive={generation.archive} isDemo={isDemo} />
+            {mutation.isError && (
+              <p className="error-box" role="alert">
+                {mutation.error.message}{" "}
+                <button
+                  className="text-action"
+                  type="button"
+                  disabled={mutation.isPending || !file || !templateId}
+                  onClick={() =>
+                    file && mutation.mutate({ file, template: templateId })
+                  }
+                >
+                  Повторить
+                </button>
+              </p>
             )}
+            {mutation.data && <ArchiveResult archive={mutation.data} />}
           </form>
         </section>
-        <aside className="panel format-panel" aria-labelledby="format-title">
+        <aside className="panel format-panel">
           <div className="format-heading">
             <FileText size={19} aria-hidden="true" />
-            <h2 id="format-title">Р¤РѕСЂРјР°С‚ С„Р°Р№Р»Р°</h2>
+            <h2>Формат входного файла</h2>
           </div>
-          <p>В каждой строке шесть столбцов, разделённых табуляцией.</p>
+          <p>
+            Каждая строка должна содержать шесть заполненных полей, разделённых
+            табуляцией.
+          </p>
           <ol className="format-columns">
             {columns.map((column) => (
               <li key={column}>{column}</li>
             ))}
           </ol>
           <p>
-            РџРѕСЃР»Рµ РєР°Р¶РґРѕРіРѕ РїСЂРµРїРѕРґР°РІР°С‚РµР»СЏ РґРѕР±Р°РІСЊС‚Рµ СЃС‚СЂРѕРєСѓ <strong>РРўРћР“Рћ</strong> СЃ
-            общим числом часов и пар.
+            После загрузки сервер сформирует отдельный документ Word для каждого
+            преподавателя и соберёт их в ZIP.
           </p>
-          <a
-            className="text-action"
-            href={sampleFile}
-            download="пример-нагрузки.txt"
-          >
-            <Download size={17} aria-hidden="true" /> РЎРєР°С‡Р°С‚СЊ РїСЂРёРјРµСЂ TXT
-          </a>
         </aside>
       </div>
     </>
   );
 }
-
