@@ -17,4 +17,4 @@ class CurrentUserResponse(BaseModel):
     email: EmailStr
     full_name: str
     role_id: str
-    group_id: UUID | None
+

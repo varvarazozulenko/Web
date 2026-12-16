@@ -5,10 +5,6 @@ from app.models.role import Role
 
 INITIAL_ROLES = [
     {
-        "id": "student",
-        "title": "Студент",
-    },
-    {
         "id": "teacher",
         "title": "Преподаватель",
     },

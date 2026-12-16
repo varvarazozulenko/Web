@@ -9,7 +9,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.permissions import require_roles
 from app.core.security import hash_password
 from app.database.connection import get_db
-from app.models.group import Group
 from app.models.role import Role
 from app.models.user import User
 from app.schemas.user import UserCreate, UserResponse
@@ -62,33 +61,12 @@ async def create_user(
             detail="Role not found",
         )
 
-    # Проверяем существование группы, если она указана.
-    if data.group_id is not None:
-        result = await session.execute(
-            select(Group).where(Group.id == data.group_id)
-        )
-
-        group = result.scalar_one_or_none()
-
-        if group is None:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Group not found",
-            )
-
-        if data.role_id != "student":
-            raise HTTPException(
-                status_code=422,
-                detail="Only students can belong to a group",
-            )
-
     # Создаём пользователя.
     user = User(
         email=data.email,
         password_hash=hash_password(data.password),
         full_name=data.full_name,
         role_id=data.role_id,
-        group_id=data.group_id,
     )
 
     session.add(user)

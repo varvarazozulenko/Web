@@ -1,22 +1,30 @@
-# Local environment files and secrets
+# Environment files and secrets
 .env
 *.env
 !.env.example
 !.env.*.example
 
-<<<<<<< HEAD
 # Local Docker/runtime files
 docker-compose.override.yml
 *.log
 
-=======
->>>>>>> 5faa0561e82c58d5902cd94ac51e3ba2bddba47a
 # Python
 __pycache__/
 *.py[cod]
 *.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 
-# Local bot data
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Alembic / local databases
 *.db
 *.sqlite
 *.sqlite3
@@ -25,6 +33,8 @@ __pycache__/
 node_modules/
 frontend/dist/
 frontend/.next/
+frontend/.env.local
+frontend/.env.*.local
 
 # IDE and OS files
 .idea/

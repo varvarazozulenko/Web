@@ -9,15 +9,15 @@ class Role(Base):
 
     id: Mapped[str] = mapped_column(
         String(50),
-        primary_key=True
+        primary_key=True,
     )
 
     title: Mapped[str] = mapped_column(
         String(100),
         unique=True,
-        nullable=False
+        nullable=False,
     )
 
     users: Mapped[list["User"]] = relationship(
-        back_populates="role"
+        back_populates="role",
     )

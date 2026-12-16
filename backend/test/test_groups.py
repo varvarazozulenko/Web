@@ -1,5 +1,6 @@
 import pytest
 
+
 @pytest.mark.asyncio
 async def test_create_group_success(client, auth_headers):
     response = await client.post(
@@ -16,11 +17,11 @@ async def test_create_group_success(client, auth_headers):
     assert response.json()["name"] == "Новая группа"
     assert response.json()["course"] == 1
 
+
 @pytest.mark.asyncio
 async def test_create_duplicate_group(
     client,
     auth_headers,
-    test_data,
 ):
     response = await client.post(
         "/api/v1/groups",
@@ -34,8 +35,9 @@ async def test_create_duplicate_group(
 
     assert response.status_code == 409
 
+
 @pytest.mark.asyncio
-async def test_get_groups_success(client, auth_headers, test_data):
+async def test_get_groups_success(client, auth_headers):
     response = await client.get(
         "/api/v1/groups",
         headers=auth_headers,
@@ -44,6 +46,7 @@ async def test_get_groups_success(client, auth_headers, test_data):
     assert response.status_code == 200
     assert len(response.json()) == 1
     assert response.json()[0]["name"] == "Тестовая группа"
+
 
 @pytest.mark.asyncio
 async def test_get_group_success(client, auth_headers, test_data):
@@ -55,6 +58,7 @@ async def test_get_group_success(client, auth_headers, test_data):
     assert response.status_code == 200
     assert response.json()["name"] == "Тестовая группа"
 
+
 @pytest.mark.asyncio
 async def test_get_nonexistent_group(client, auth_headers):
     response = await client.get(
@@ -64,16 +68,18 @@ async def test_get_nonexistent_group(client, auth_headers):
 
     assert response.status_code == 404
 
+
 @pytest.mark.asyncio
-async def test_student_cannot_get_groups(client, test_data):
+async def test_teacher_cannot_get_groups(client, test_data):
     response = await client.get(
         "/api/v1/groups",
         headers={
-            "Authorization": f"Bearer {test_data['student_token']}"
+            "Authorization": f"Bearer {test_data['teacher_token']}"
         },
     )
 
     assert response.status_code == 403
+
 
 @pytest.mark.asyncio
 async def test_get_group_students(client, auth_headers, test_data):
@@ -87,5 +93,7 @@ async def test_get_group_students(client, auth_headers, test_data):
     students = response.json()
 
     assert len(students) == 1
-    assert students[0]["email"] == "student@test.com"
-    assert students[0]["role_id"] == "student"
+    assert students[0]["full_name"] == "Test Student"
+    assert students[0]["group_id"] == test_data["group_id"]
+    assert "email" not in students[0]
+    assert "role_id" not in students[0]

@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.permissions import require_roles
 from app.database.connection import get_db
 from app.models.group import Group
+from app.models.student import Student
 from app.models.user import User
 from app.schemas.group import (
     GroupCreate,
@@ -135,12 +136,9 @@ async def get_group_students(
         )
 
     result = await session.execute(
-        select(User)
-        .where(
-            User.group_id == group_id,
-            User.role_id == "student",
-        )
-        .order_by(User.full_name)
+        select(Student)
+        .where(Student.group_id == group_id)
+        .order_by(Student.full_name)
     )
 
     return result.scalars().all()

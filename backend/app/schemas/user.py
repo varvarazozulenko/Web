@@ -4,21 +4,17 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
-
 RoleId = Literal[
-    "student",
     "teacher",
     "tutor",
     "admin",
 ]
-
 
 class UserCreate(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
     full_name: str = Field(min_length=2, max_length=255)
     role_id: RoleId
-    group_id: UUID | None = None
 
 
 class UserResponse(BaseModel):
@@ -28,5 +24,4 @@ class UserResponse(BaseModel):
     email: EmailStr
     full_name: str
     role_id: str
-    group_id: UUID | None
     created_at: datetime

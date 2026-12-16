@@ -8,8 +8,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.core.config import settings
 from app.database.base import Base
-from app.models import Group, Role, User  # noqa: F401
-
+from app.models import Group, Role, Student, User  # noqa: F401
 config = context.config
 
 if config.config_file_name is not None:
