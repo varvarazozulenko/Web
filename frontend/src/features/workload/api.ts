@@ -1,107 +1,93 @@
-export interface WorkloadTemplate {
-  id: string;
-  name: string;
-}
+import { z } from "zod";
+import { ApiError, apiRequest } from "../../shared/api";
 
+export const WorkloadTemplateSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+});
+export type WorkloadTemplate = z.infer<typeof WorkloadTemplateSchema>;
 export interface WorkloadArchive {
   file: Blob;
   filename: string;
 }
-
 export interface WorkloadClient {
   listTemplates(signal?: AbortSignal): Promise<WorkloadTemplate[]>;
-  generate(file: File, templateId: string, signal?: AbortSignal): Promise<WorkloadArchive>;
+  generate(
+    file: File,
+    templateId: string,
+    signal?: AbortSignal,
+  ): Promise<WorkloadArchive>;
 }
-
-const demoTemplate = { id: 'demo', name: 'Демонстрационный шаблон' };
-const demoArchive = new URL('./demo/workload-example.zip', import.meta.url);
-const defaultFilename = 'нагрузка.zip';
+const TemplatesSchema = z.array(WorkloadTemplateSchema);
 
 export function validateWorkloadFile(file: File): string | undefined {
-  if (!file.name.toLowerCase().endsWith('.txt')) {
-    return 'Выберите файл с расширением .txt.';
-  }
-
-  if (file.size === 0) {
-    return 'Файл пуст. Выберите TXT с данными о нагрузке.';
-  }
+  if (!file.name.toLowerCase().endsWith(".txt"))
+    return "Выберите файл с расширением .txt.";
+  if (!file.size) return "Файл пуст. Выберите TXT с данными о нагрузке.";
 }
 
-async function requireSuccess(response: Response, fallback: string): Promise<void> {
-  if (response.ok) return;
-
-  const body: { detail?: unknown; message?: unknown } | null = await response.json().catch(() => null);
-  const message = body?.message ?? body?.detail;
-  if (typeof message === 'string' && message.trim()) {
-    throw new Error(message);
-  }
-
-  throw new Error(`${fallback} (HTTP ${response.status}).`);
-}
-
-function readArchiveFilename(disposition: string | null): string {
-  const encoded = disposition?.match(/filename\*=UTF-8'[^']*'([^;]+)/i)?.[1];
-  if (encoded) {
-    try {
-      return decodeURIComponent(encoded.trim());
-    } catch {
-      // Use the ordinary filename or the default if the encoded value is invalid.
-    }
-  }
-
-  const ordinary = disposition?.match(/filename\s*=\s*(?:"([^"]+)"|([^;]+))/i);
-  return ordinary?.[1] ?? ordinary?.[2]?.trim() ?? defaultFilename;
-}
-
-export function createWorkloadClient(apiBase?: string): WorkloadClient {
-  const base = apiBase?.trim().replace(/\/+$/, '');
-
+export function createWorkloadClient(): WorkloadClient {
   return {
-    async listTemplates(signal) {
-      if (!base) return [demoTemplate];
-
-      const response = await fetch(`${base}/workload/templates`, { signal });
-      await requireSuccess(response, 'Не удалось получить шаблоны');
-      const templates: unknown = await response.json().catch(() => null);
-      if (!Array.isArray(templates) || !templates.every((template: WorkloadTemplate | null) => (
-        typeof template?.id === 'string' && typeof template?.name === 'string'
-      ))) {
-        throw new Error('Сервер вернул список шаблонов в неожиданном формате.');
-      }
-      return templates;
+    listTemplates(signal) {
+      return apiRequest("/workload/templates", TemplatesSchema, { signal });
     },
-
     async generate(file, templateId, signal) {
       const fileError = validateWorkloadFile(file);
-      if (fileError) throw new Error(fileError);
-      if (!templateId) throw new Error('Выберите шаблон.');
-
-      if (!base) {
-        const response = await fetch(demoArchive, { signal });
-        await requireSuccess(response, 'Не удалось загрузить демонстрационный архив');
-        return { file: await response.blob(), filename: 'нагрузка-пример.zip' };
-      }
-
+      if (fileError) throw new ApiError(fileError);
+      if (!templateId) throw new ApiError("Выберите шаблон.");
       const form = new FormData();
-      form.append('file', file);
-      form.append('template_id', templateId);
-
-      const response = await fetch(`${base}/workload/generate`, {
-        method: 'POST',
-        body: form,
-        signal,
-      });
-
-      await requireSuccess(response, 'Не удалось сформировать архив');
-      const mimeType = response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase();
-      if (mimeType !== 'application/zip' && mimeType !== 'application/octet-stream') {
-        throw new Error('Сервер вернул ответ в другом формате. Ожидался ZIP-архив.');
+      form.append("file", file);
+      form.append("template_id", templateId);
+      let response: Response;
+      try {
+        response = await fetch(
+          `${(import.meta.env.VITE_API_BASE || "/api/v1").replace(/\/$/, "")}/workload/generate`,
+          {
+            method: "POST",
+            body: form,
+            signal,
+            headers: localStorage.getItem("auth_token")
+              ? {
+                  Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
+                }
+              : undefined,
+          },
+        );
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError")
+          throw error;
+        throw new ApiError(
+          "Не удалось связаться с сервером. Проверьте подключение и повторите запрос.",
+        );
       }
-
-      return {
-        file: await response.blob(),
-        filename: readArchiveFilename(response.headers.get('Content-Disposition')),
-      };
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as {
+          detail?: unknown;
+          error?: { message?: unknown };
+        } | null;
+        if (response.status === 401) {
+          localStorage.removeItem("auth_token");
+          localStorage.removeItem("auth_user");
+        }
+        const message =
+          typeof body?.error?.message === "string"
+            ? body.error.message
+            : typeof body?.detail === "string"
+              ? body.detail
+              : `Не удалось сформировать архив (HTTP ${response.status}).`;
+        throw new ApiError(message, response.status);
+      }
+      const contentType = response.headers
+        .get("Content-Type")
+        ?.split(";")[0]
+        .trim()
+        .toLowerCase();
+      if (
+        contentType !== "application/zip" &&
+        contentType !== "application/octet-stream"
+      )
+        throw new ApiError("Сервер вернул архив в неожиданном формате.");
+      return { file: await response.blob(), filename: "workload.zip" };
     },
   };
 }

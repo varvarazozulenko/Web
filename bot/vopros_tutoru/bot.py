@@ -1,7 +1,6 @@
 import asyncio
 import html
 import logging
-import os
 import sqlite3
 from datetime import datetime
 
@@ -11,21 +10,11 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, KeyboardButton, Message, ReplyKeyboardMarkup, ReplyKeyboardRemove
-from dotenv import load_dotenv
+from config import settings
 
-load_dotenv()
-BOT_TOKEN = os.getenv('BOT_TOKEN')
-ADMIN_ID_RAW = os.getenv('ADMIN_ID')
-if not BOT_TOKEN:
-    raise ValueError('Не указан BOT_TOKEN в файле .env')
-if not ADMIN_ID_RAW:
-    raise ValueError('Не указан ADMIN_ID в файле .env')
-try:
-    ADMIN_ID = int(ADMIN_ID_RAW)
-except ValueError:
-    raise ValueError('ADMIN_ID должен содержать только цифры. Например: ADMIN_ID=123456789')
-
-DB_FILE = 'bot_data.db'
+BOT_TOKEN = settings.bot_token
+ADMIN_ID = settings.admin_id
+DB_FILE = settings.db_file
 
 
 def db():
@@ -266,7 +255,7 @@ async def cancel(message: Message, state: FSMContext):
 
 
 async def main():
-    logging.basicConfig(level=logging.INFO)
+    logging.basicConfig(level=getattr(logging, settings.log_level))
     init_db()
     print('======================================')
     print('Бот запущен!')

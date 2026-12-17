@@ -1,28 +1,70 @@
 import { useQuery } from "@tanstack/react-query";
-import { Navigate } from "react-router";
-import { authApi } from "./api";
+import { attendanceApi } from "../attendance/model";
 import { Heading } from "../../components/Heading";
+
 export function Group() {
-  const user = authApi.currentUser();
-  if (!user) return <Navigate to="/login" replace />;
-  const query = useQuery({
-    queryKey: ["my-group", user.groupId],
-    queryFn: () => authApi.group(user),
+  const groupsQuery = useQuery({
+    queryKey: ["groups"],
+    queryFn: ({ signal }) => attendanceApi.groups(signal),
+    staleTime: 30_000,
   });
+  const groups = groupsQuery.data ?? [];
+  const studentsQuery = useQuery({
+    queryKey: ["students-all-groups", groups.map((group) => group.id)],
+    queryFn: async ({ signal }) =>
+      Promise.all(
+        groups.map(async (group) => ({
+          group,
+          students: await attendanceApi.students(group.id, signal),
+        })),
+      ),
+    enabled: groupsQuery.isSuccess,
+  });
+  const error = groupsQuery.error ?? studentsQuery.error;
   return (
     <>
       <Heading
-        title="Моя группа"
-        description="Студенты группы, связанной с профилем."
+        title="Учебные группы"
+        description="Группы и списки студентов, загруженные с сервера."
       />
-      <section className="panel group-card">
-        <h2>{query.data?.group?.name || "Загрузка?"}</h2>
-        <ul className="group-students">
-          {query.data?.students.map((student) => (
-            <li key={student.id}>{student.fullName}</li>
-          ))}
-        </ul>
-      </section>
+      {error && (
+        <section className="panel error-box" role="alert">
+          <p>{error.message}</p>
+          <button
+            className="text-action"
+            type="button"
+            onClick={() =>
+              void Promise.all([groupsQuery.refetch(), studentsQuery.refetch()])
+            }
+          >
+            Повторить
+          </button>
+        </section>
+      )}
+      {(groupsQuery.isLoading || studentsQuery.isLoading) && (
+        <section className="panel">
+          <p className="hint">Загрузка групп…</p>
+        </section>
+      )}
+      {groupsQuery.isSuccess && groups.length === 0 && (
+        <section className="panel">
+          <p className="hint">Группы не найдены.</p>
+        </section>
+      )}
+      {studentsQuery.data?.map(({ group, students }) => (
+        <section className="panel group-card" key={group.id}>
+          <h2>{group.name}</h2>
+          {students.length ? (
+            <ul className="group-students">
+              {students.map((student) => (
+                <li key={student.id}>{student.fullName}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="hint">В группе пока нет студентов.</p>
+          )}
+        </section>
+      ))}
     </>
   );
 }

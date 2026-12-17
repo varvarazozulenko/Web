@@ -1,106 +1,131 @@
 import { z } from "zod";
-import { groups, students } from "../attendance/model";
-export const WeeklySchema = z.object({
-  week: z.string(),
-  attended: z.number(),
-  missed: z.number(),
+import { apiRequest } from "../../shared/api";
+
+export const AnalyticsSchema = z.object({
+  students: z.array(
+    z
+      .object({
+        id: z.string().uuid(),
+        full_name: z.string(),
+        group_id: z.string().uuid(),
+        total_lessons: z.number(),
+        missed: z.number(),
+        unexcused: z.number(),
+        excused: z.number(),
+        sick: z.number(),
+        attendance_rate: z.number().nullable(),
+      })
+      .transform((item) => ({
+        id: item.id,
+        fullName: item.full_name,
+        groupId: item.group_id,
+        totalLessons: item.total_lessons,
+        missed: item.missed,
+        unexcused: item.unexcused,
+        excused: item.excused,
+        sick: item.sick,
+        attendanceRate: item.attendance_rate,
+      })),
+  ),
+  weekly: z.array(
+    z.object({ week: z.string(), attended: z.number(), missed: z.number() }),
+  ),
+  by_group: z.array(
+    z
+      .object({
+        id: z.string().uuid(),
+        name: z.string(),
+        students: z.number(),
+        missed: z.number(),
+        total_lessons: z.number(),
+        rate: z.number().nullable(),
+      })
+      .transform((item) => ({ ...item, totalLessons: item.total_lessons })),
+  ),
+  weekdays: z.array(
+    z.object({
+      day: z.number().int().min(0).max(6),
+      attended: z.number(),
+      missed: z.number(),
+    }),
+  ),
+  slots: z.array(
+    z.object({ time: z.string(), attended: z.number(), missed: z.number() }),
+  ),
+  comparison: z.object({
+    from: z.string().nullable(),
+    to: z.string().nullable(),
+    attended: z.number(),
+    missed: z.number(),
+  }),
 });
-export const PerformanceSchema = z.object({
-  id: z.string(),
-  subject: z.string(),
-  type: z.string(),
-  deadline: z.string(),
-  score: z.number().nullable(),
-  maxScore: z.number(),
-  status: z.enum(["submitted", "pending", "overdue"]),
-});
+
+export const PerformanceSchema = z
+  .object({
+    id: z.string().uuid(),
+    student_id: z.string().uuid(),
+    subject: z.string(),
+    checkpoint_type: z.string(),
+    deadline: z.string(),
+    score: z.number().nullable(),
+    max_score: z.number().int(),
+    status: z.enum(["submitted", "pending", "overdue"]),
+  })
+  .transform(({ student_id, checkpoint_type, max_score, ...item }) => ({
+    ...item,
+    studentId: student_id,
+    type: checkpoint_type,
+    maxScore: max_score,
+  }));
 export type Performance = z.infer<typeof PerformanceSchema>;
-export type MockMode = "success" | "empty" | "error";
-const wait = () => new Promise((r) => setTimeout(r, 300));
-const mode = (): MockMode =>
-  (localStorage.getItem("analytics_mock_mode") as MockMode) || "success";
-const weekly = [
-  { week: "25 ???", attended: 18, missed: 2 },
-  { week: "02 ???", attended: 16, missed: 4 },
-  { week: "09 ???", attended: 19, missed: 1 },
-];
-const weekdays = [
-  { day: "??", attended: 17, missed: 2 },
-  { day: "??", attended: 20, missed: 1 },
-  { day: "??", attended: 15, missed: 4 },
-  { day: "??", attended: 19, missed: 2 },
-  { day: "??", attended: 14, missed: 5 },
-];
-const slots = [
-  { time: "09:00", missed: 2, total: 12 },
-  { time: "10:40", missed: 1, total: 12 },
-  { time: "12:30", missed: 5, total: 12 },
-  { time: "14:20", missed: 2, total: 12 },
-];
+
+const PerformanceFiltersSchema = z.object({
+  groupId: z.string(),
+  studentId: z.string(),
+  status: z.enum(["all", "submitted", "pending", "overdue"]),
+});
+export type PerformanceFilters = z.infer<typeof PerformanceFiltersSchema>;
+export type PerformanceQueryFilters = Partial<PerformanceFilters> & {
+  from?: string;
+  to?: string;
+};
 export const analyticsApi = {
-  async stats(groupId = "all", studentId = "all") {
-    await wait();
-    if (mode() === "error")
-      throw new Error("???????????????????????? ?????????????????????.");
-    if (mode() === "empty")
-      return { students: [], weekly: [], byGroup: [], weekdays: [], slots: [] };
-    const list = (
-      groupId === "all"
-        ? students
-        : students.filter((s) => s.groupId === groupId)
-    ).filter((s) => studentId === "all" || s.id === studentId);
-    return {
-      students: list,
-      weekly,
-      weekdays,
-      slots,
-      byGroup: groups.map((g) => {
-        const m = students.filter((s) => s.groupId === g.id);
-        const missed = m.reduce((n, s) => n + s.missed, 0);
-        const total = m.reduce((n, s) => n + s.totalLessons, 0);
-        return {
-          name: g.name,
-          students: m.length,
-          missed,
-          rate: total ? Math.round((1 - missed / total) * 100) : 0,
-        };
-      }),
-    };
+  stats: (
+    filters: {
+      groupId?: string;
+      studentId?: string;
+      from?: string;
+      to?: string;
+    },
+    signal?: AbortSignal,
+  ) => {
+    const params = new URLSearchParams();
+    if (filters.groupId) params.set("group_id", filters.groupId);
+    if (filters.studentId) params.set("student_id", filters.studentId);
+    if (filters.from) params.set("from", filters.from);
+    if (filters.to) params.set("to", filters.to);
+    const query = params.toString();
+    return apiRequest(
+      `/statistics/attendance${query ? `?${query}` : ""}`,
+      AnalyticsSchema,
+      { signal },
+    );
   },
-  async performance() {
-    await wait();
-    if (mode() === "error")
-      throw new Error("???????????????????????? ???????????????????????.");
-    if (mode() === "empty") return [];
-    return [
-      PerformanceSchema.parse({
-        id: "p1",
-        subject: "??????????????????",
-        type: "???????????? ??????",
-        deadline: "2026-12-12",
-        score: 18,
-        maxScore: 20,
-        status: "submitted",
-      }),
-      PerformanceSchema.parse({
-        id: "p2",
-        subject: "????????",
-        type: "???????????",
-        deadline: "2026-12-18",
-        score: null,
-        maxScore: 30,
-        status: "pending",
-      }),
-      PerformanceSchema.parse({
-        id: "p3",
-        subject: "???? ??????",
-        type: "????????????",
-        deadline: "2026-12-05",
-        score: 12,
-        maxScore: 20,
-        status: "overdue",
-      }),
-    ];
+  performance: (filters: PerformanceQueryFilters, signal?: AbortSignal) => {
+    const params = new URLSearchParams();
+    if (filters.groupId && filters.groupId !== "all")
+      params.set("group_id", filters.groupId);
+    if (filters.studentId && filters.studentId !== "all")
+      params.set("student_id", filters.studentId);
+    if (filters.status && filters.status !== "all")
+      params.set("status", filters.status);
+    if (filters.from) params.set("from", filters.from);
+    if (filters.to) params.set("to", filters.to);
+    const query = params.toString();
+    return apiRequest(
+      `/performance${query ? `?${query}` : ""}`,
+      z.array(PerformanceSchema),
+      { signal },
+    );
   },
 };
-export const AzololysApi = analyticsApi;
