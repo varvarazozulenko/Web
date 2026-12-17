@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useOutletContext } from "react-router";
 import { DownloadResult } from "../../components/DownloadResult";
+import { FileField } from "../../components/FileField";
 import { Heading } from "../../components/Heading";
 import { QueryNotice } from "../../components/QueryNotice";
 import type { User } from "../auth/api";
@@ -82,10 +83,7 @@ function TemplateManagement({
             <span className="field-label">Название шаблона</span>
             <input className="text-input" name="name" required disabled={busy} />
           </label>
-          <label className="field">
-            <span className="field-label">Файл шаблона</span>
-            <input className="text-input" type="file" name="file" accept=".docx" required disabled={busy} />
-          </label>
+          <FileField label="Файл шаблона" name="file" accept=".docx" required disabled={busy} />
           <div>
             <button type="submit" className="secondary-button" disabled={busy}>
               <Plus size={16} aria-hidden="true" /> {create.isPending ? "Добавляем…" : "Добавить шаблон"}
@@ -169,14 +167,19 @@ export function Documents() {
                   {templates.data?.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
                 </select>
               </label>
-              <div className="field" key={selected.id}>
-                <label className="field-label" htmlFor="document-data-file">Файл с данными</label>
-                <input id="document-data-file" className="text-input" name="file" type="file" aria-describedby={selected.data_hint ? "document-data-hint" : undefined} accept={selected.data_accept ?? undefined} required disabled={generate.isPending} onChange={() => {
+              <FileField
+                key={selected.id}
+                label="Файл с данными"
+                name="file"
+                accept={selected.data_accept}
+                hint={selected.data_hint}
+                required
+                disabled={generate.isPending}
+                onChange={() => {
                   setFileError("");
                   generate.reset();
-                }} />
-                {selected.data_hint && <small id="document-data-hint" className="hint">{selected.data_hint}</small>}
-              </div>
+                }}
+              />
               <div>
                 <button className="primary-button" type="submit" disabled={generate.isPending}>
                   <FileText size={17} aria-hidden="true" /> {generate.isPending ? "Формируем…" : "Сформировать DOCX"}

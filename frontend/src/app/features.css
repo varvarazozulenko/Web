@@ -20,14 +20,40 @@
 .feature-form .text-input { width: 100%; min-width: 0; }
 .feature-form textarea { resize: vertical; }
 .feature-form .manifest-input { font: .85rem ui-monospace, Consolas, monospace; }
-.feature-form input[type="file"]::file-selector-button {
-  margin-right: 9px;
+.file-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.file-field input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.file-field-button {
+  flex: none;
   padding: 3px 8px;
   border: 1px solid var(--border-strong);
   border-radius: 5px;
   background: var(--surface);
   color: var(--accent-strong);
+}
+.file-field input:enabled + .file-field-button {
   cursor: pointer;
+}
+.file-field input:focus-visible + .file-field-button {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.file-field:has(input:disabled) { opacity: .6; }
+.file-field-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .feature-divider { padding-top: 16px; border-top: 1px solid var(--border); }
 
@@ -58,5 +84,4 @@
 
 @media (max-width: 560px) {
   .feature-controls { grid-template-columns: minmax(0, 1fr); }
-  .feature-form input[type="file"] { max-width: 100%; }
 }

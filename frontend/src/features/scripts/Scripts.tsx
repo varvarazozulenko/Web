@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useOutletContext } from "react-router";
 import { workloadPath } from "../../app/routes";
 import { DownloadResult } from "../../components/DownloadResult";
+import { FileField } from "../../components/FileField";
 import { Heading } from "../../components/Heading";
 import { QueryNotice } from "../../components/QueryNotice";
 import type { User } from "../auth/api";
@@ -13,6 +14,19 @@ const scriptsKey = ["scripts"];
 
 function ScriptInput({ field, disabled }: { field: ScriptField; disabled: boolean }) {
   const id = useId();
+  if (field.type === "file") {
+    return (
+      <FileField
+        label={field.label}
+        name={field.key}
+        accept={field.accept}
+        hint={field.hint}
+        required={field.required}
+        disabled={disabled}
+      />
+    );
+  }
+
   const hintId = `${id}-hint`;
   const props = { id, name: field.key, required: field.required, disabled, className: "text-input", "aria-describedby": field.hint ? hintId : undefined };
   const options = field.type === "boolean"
@@ -31,7 +45,6 @@ function ScriptInput({ field, disabled }: { field: ScriptField; disabled: boolea
         <input
           {...props}
           type={field.type}
-          accept={field.type === "file" ? field.accept ?? undefined : undefined}
           step={field.type === "number" ? "any" : undefined}
         />
       )}
@@ -95,10 +108,7 @@ function ScriptUpload({ disabled, onAdded }: { disabled: boolean; onAdded: (scri
           <span className="field-label">Название скрипта</span>
           <input className="text-input" name="name" required disabled={disabled || create.isPending} />
         </label>
-        <label className="field">
-          <span className="field-label">Файл скрипта</span>
-          <input className="text-input" name="file" type="file" required disabled={disabled || create.isPending} />
-        </label>
+        <FileField label="Файл скрипта" name="file" required disabled={disabled || create.isPending} />
         <div className="field">
           <label className="field-label" htmlFor="script-inputs">Описание входных данных (JSON)</label>
           <textarea
