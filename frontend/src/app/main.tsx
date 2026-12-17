@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App } from './App';
 import './styles.css';
+import './features.css';
 
 const queryClient = new QueryClient();
 createRoot(document.getElementById('root')!).render(

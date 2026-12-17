@@ -16,7 +16,7 @@ const API_BASE = (import.meta.env.VITE_API_BASE || "/api/v1").replace(/\/$/, "")
 
 export const apiBase = API_BASE;
 
-export async function apiRequest<T>(path: string, schema: z.ZodType<T>, init: RequestInit = {}): Promise<T> {
+export async function apiResponse(path: string, init: RequestInit = {}): Promise<Response> {
   const token = localStorage.getItem("auth_token");
   const headers = new Headers(init.headers);
   if (token) headers.set("Authorization", `Bearer ${token}`);
@@ -41,10 +41,18 @@ export async function apiRequest<T>(path: string, schema: z.ZodType<T>, init: Re
     }
     throw new ApiError(message, response.status);
   }
-  const payload: unknown = response.status === 204 ? null : await response.json();
+  return response;
+}
+
+export async function readApiJson<T>(response: Response, schema: z.ZodType<T>): Promise<T> {
+  const payload: unknown = response.status === 204 ? null : await response.json().catch(() => undefined);
   const result = schema.safeParse(payload);
   if (!result.success) throw new ApiError("Сервер вернул данные в неожиданном формате.");
   return result.data;
+}
+
+export async function apiRequest<T>(path: string, schema: z.ZodType<T>, init: RequestInit = {}): Promise<T> {
+  return readApiJson(await apiResponse(path, init), schema);
 }
 
 export function queryString(params: Record<string, string | undefined>): string {

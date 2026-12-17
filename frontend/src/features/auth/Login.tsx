@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { authApi, LoginSchema, type LoginInput } from "./api";
 import { AuthShell } from "./AuthShell";
 
@@ -61,9 +61,6 @@ export function Login() {
         <button className="primary-button" disabled={mutation.isPending}>
           {mutation.isPending ? "Входим…" : "Войти"}
         </button>
-        <p className="auth-note">
-          Нет аккаунта? <Link to="/register">Зарегистрироваться</Link>
-        </p>
       </form>
     </AuthShell>
   );

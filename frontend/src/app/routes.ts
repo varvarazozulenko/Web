@@ -1,10 +1,11 @@
-import { BarChart3, BookOpen, ClipboardList, FileArchive, FileText, GraduationCap, MessageSquare } from "lucide-react";
+import { BarChart3, BookOpen, ClipboardList, FileArchive, FileText, GraduationCap, MessageSquare, Play } from "lucide-react";
 
 export const workloadPath = "/workload";
 export const navigation = [
   { title: "Документооборот", items: [
     { path: workloadPath, label: "Нагрузка", title: "Нагрузка преподавателей", icon: FileArchive },
     { path: "/documents", label: "Документы", title: "Генерация документов", icon: FileText },
+    { path: "/scripts", label: "Скрипты", title: "Скрипты", icon: Play },
   ] },
   { title: "Учебный процесс", items: [
     { path: "/attendance", label: "Посещаемость", title: "Журнал посещаемости", icon: ClipboardList },

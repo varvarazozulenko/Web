@@ -36,13 +36,13 @@ p { line-height: 1.55; }
   top: 10px;
   left: 10px;
   padding: 10px 14px;
-  transform: translateY(-160%);
+  clip-path: inset(50%);
   border-radius: var(--radius-control);
   background: var(--accent-strong);
   color: white;
 }
 
-.skip-link:focus { transform: none; }
+.skip-link:focus { clip-path: none; }
 
 .app-shell {
   display: grid;
@@ -521,12 +521,21 @@ body { background: #f5f7fb; color: var(--text); }
 .secondary-button:hover { border-color: var(--accent); }
 .mode-label { border-color: #ead8f4; background: #faf3fd; }
 
+@media (max-width: 860px) {
+  .workload-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
 @media (max-width: 660px) {
   .sidebar-header { min-height: 62px; }
-  .navigation { gap: 6px; padding: 0 12px 12px; }
-  .nav-group { display: contents; }
+  .navigation { display: none; gap: 8px; padding: 0 12px 12px; }
+  .navigation.navigation-open { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .nav-group { display: block; min-width: 0; }
   .nav-group ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
   .nav-group a { min-height: 40px; }
+}
+
+@media (max-width: 360px) {
+  .nav-group ul { grid-template-columns: minmax(0, 1fr); }
 }
 
 .design-control,.design-date { min-width:202px; } .design-control .MuiOutlinedInput-root,.design-date .MuiOutlinedInput-root { background:#fbfbfa; border-radius:6px; font-family:Inter,'Segoe UI',sans-serif; } .design-control .MuiOutlinedInput-notchedOutline,.design-date .MuiOutlinedInput-notchedOutline { border-color:#e4e4e7; } .design-control .Mui-focused .MuiOutlinedInput-notchedOutline,.design-date .Mui-focused .MuiOutlinedInput-notchedOutline { border-color:#6d28d9; border-width:1px; } .MuiPaper-root.MuiPopover-paper,.MuiPickersPopper-paper { border:1px solid #e4e4e7; border-radius:7px; box-shadow:0 12px 30px rgba(17,17,19,.14); font-family:Inter,'Segoe UI',sans-serif; } .MuiMenuItem-root.Mui-selected { background:#ede9fe !important; color:#4c1d95; } .MuiPickersDay-root.Mui-selected { background:#6d28d9 !important; } .MuiPickersDay-root:hover { background:#ede9fe !important; }

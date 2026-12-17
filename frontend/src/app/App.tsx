@@ -1,120 +1,57 @@
-import { ArrowLeft } from "lucide-react";
+import { lazy } from "react";
 import { Link, Navigate, Route, Routes } from "react-router";
 import { AppLayout } from "../components/AppLayout";
 import { Heading } from "../components/Heading";
-import { Workload } from "../features/workload/Workload";
+import { Performance } from "../features/analytics/Performance";
+import { Statistics } from "../features/analytics/Statistics";
 import { Attendance } from "../features/attendance/Attendance";
 import { Student } from "../features/attendance/Student";
-import { Login } from "../features/auth/Login";
-import { Register } from "../features/auth/Register";
 import { Group } from "../features/auth/Group";
+import { Login } from "../features/auth/Login";
 import { Profile } from "../features/auth/Profile";
 import { Protected } from "../features/auth/Protected";
-import { Statistics } from "../features/analytics/Statistics";
-import { Performance } from "../features/analytics/Performance";
-import { navigation, workloadPath } from "./routes";
+import { Workload } from "../features/workload/Workload";
+import { workloadPath } from "./routes";
 
-function Pending({
-  title,
-  unknown = false,
-}: {
-  title: string;
-  unknown?: boolean;
-}) {
+const Documents = lazy(async () => ({ default: (await import("../features/documents/Documents")).Documents }));
+const Scripts = lazy(async () => ({ default: (await import("../features/scripts/Scripts")).Scripts }));
+const Observations = lazy(async () => ({ default: (await import("../features/comments/Observations")).Observations }));
+const Knowledge = lazy(async () => ({ default: (await import("../features/knowledge/Knowledge")).Knowledge }));
+const Article = lazy(async () => ({ default: (await import("../features/knowledge/Knowledge")).Article }));
+
+function NotFound() {
   return (
     <>
-      <Heading title={title} />
-      <div className="panel placeholder-panel">
-        <p>
-          {unknown
-            ? "Проверьте адрес или выберите раздел в меню."
-            : "Раздел в разработке."}
-        </p>
-        <Link className="text-action" to={workloadPath}>
-          <ArrowLeft size={17} aria-hidden="true" /> К генератору нагрузки
-        </Link>
+      <Heading title="Страница не найдена" />
+      <div className="panel">
+        <Link className="text-action" to={workloadPath}>К генератору нагрузки</Link>
       </div>
     </>
   );
 }
 
-const pendingRoutes = navigation
-  .flatMap(({ items }) => items)
-  .filter(
-    ({ path }) =>
-      ![workloadPath, "/attendance", "/grades", "/statistics"].includes(path),
-  );
-
 export function App() {
   return (
     <Routes>
-      <Route element={<AppLayout />}>
-        <Route index element={<Navigate to={workloadPath} replace />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-        <Route
-          path="/profile"
-          element={
-            <Protected>
-              <Profile />
-            </Protected>
-          }
-        />
-        <Route
-          path="/group"
-          element={
-            <Protected>
-              <Group />
-            </Protected>
-          }
-        />
-        <Route
-          path={workloadPath}
-          element={
-            <Protected>
-              <Workload />
-            </Protected>
-          }
-        />
-        <Route
-          path="/attendance"
-          element={
-            <Protected>
-              <Attendance />
-            </Protected>
-          }
-        />
-        <Route
-          path="/student/:studentId"
-          element={
-            <Protected>
-              <Student />
-            </Protected>
-          }
-        />
-        <Route
-          path="/statistics"
-          element={
-            <Protected>
-              <Statistics />
-            </Protected>
-          }
-        />
-        <Route
-          path="/grades"
-          element={
-            <Protected>
-              <Performance />
-            </Protected>
-          }
-        />
-        {pendingRoutes.map(({ path, title }) => (
-          <Route key={path} path={path} element={<Pending title={title} />} />
-        ))}
-        <Route
-          path="*"
-          element={<Pending title="Страница не найдена" unknown />}
-        />
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Navigate to="/login" replace />} />
+      <Route element={<Protected />}>
+        <Route element={<AppLayout />}>
+          <Route index element={<Navigate to={workloadPath} replace />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/group" element={<Group />} />
+          <Route path={workloadPath} element={<Workload />} />
+          <Route path="/documents" element={<Documents />} />
+          <Route path="/scripts" element={<Scripts />} />
+          <Route path="/comments" element={<Observations />} />
+          <Route path="/knowledge" element={<Knowledge />} />
+          <Route path="/knowledge/:articleId" element={<Article />} />
+          <Route path="/attendance" element={<Attendance />} />
+          <Route path="/student/:studentId" element={<Student />} />
+          <Route path="/statistics" element={<Statistics />} />
+          <Route path="/grades" element={<Performance />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
       </Route>
     </Routes>
   );

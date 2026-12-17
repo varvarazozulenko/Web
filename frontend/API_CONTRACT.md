@@ -8,9 +8,10 @@ Protected endpoints require `Authorization: Bearer <access_token>`. JSON uses UT
 
 | Method | Path | Input | Result |
 | --- | --- | --- | --- |
-| POST | `/auth/register` | `{ email, password (8+), full_name }` | Teacher account |
 | POST | `/auth/login` | `{ email, password }` | `{ access_token, token_type }` |
 | GET | `/auth/me` | Bearer token | `{ id, email, full_name, role_id }` |
+
+The frontend redirects old registration links to login. See [the backend handoff](../docs/frontend-handoff.md) for the new routes and the pending change to the public registration endpoint.
 
 ## Groups and students
 

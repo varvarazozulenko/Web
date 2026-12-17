@@ -14,20 +14,6 @@ export const UserSchema = z
     roleId: role_id,
   }));
 export type User = z.infer<typeof UserSchema>;
-export const RegisterSchema = z
-  .object({
-    fullName: z.string().min(3, "Введите ФИО"),
-    email: z.string().email("Введите корректный email"),
-    password: z
-      .string()
-      .min(8, "Минимум 8 символов")
-      .max(128, "Максимум 128 символов"),
-    confirmPassword: z.string(),
-  })
-  .refine((value) => value.password === value.confirmPassword, {
-    path: ["confirmPassword"],
-    message: "Пароли не совпадают",
-  });
 export const LoginSchema = z.object({
   email: z.string().email("Введите корректный email"),
   password: z.string().min(1, "Введите пароль"),
@@ -53,17 +39,6 @@ export const authApi = {
       localStorage.removeItem("auth_token");
       throw error;
     }
-  },
-  async register(input: z.infer<typeof RegisterSchema>): Promise<void> {
-    const body = {
-      email: input.email,
-      password: input.password,
-      full_name: input.fullName,
-    };
-    await apiRequest("/auth/register", UserSchema, {
-      method: "POST",
-      body: JSON.stringify(body),
-    });
   },
   async currentUser(): Promise<User> {
     const user = await apiRequest("/auth/me", UserSchema);

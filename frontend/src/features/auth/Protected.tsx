@@ -1,42 +1,50 @@
-import type { ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Navigate } from "react-router";
-import { authApi } from "./api";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Navigate, Outlet, useNavigate } from "react-router";
+import { QueryNotice } from "../../components/QueryNotice";
 import { ApiError } from "../../shared/api";
-export function Protected({ children }: { children: ReactNode }) {
+import { authApi } from "./api";
+
+const staffRoles = new Set(["teacher", "tutor", "admin"]);
+
+export function Protected() {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const hasToken = Boolean(localStorage.getItem("auth_token"));
-  const query = useQuery({
+  const user = useQuery({
     queryKey: ["current-user"],
     queryFn: authApi.currentUser,
     enabled: hasToken,
     retry: false,
   });
-  if (
-    !hasToken ||
-    (query.error instanceof ApiError && query.error.status === 401)
-  )
+
+  if (!hasToken || (user.error instanceof ApiError && user.error.status === 401)) {
     return <Navigate to="/login" replace />;
-  if (query.isLoading)
+  }
+
+  if (user.isLoading || user.isError) {
     return (
       <main className="main-content">
-        <p className="hint">Проверка авторизации…</p>
+        <QueryNotice loading={user.isLoading} error={user.error} retry={() => void user.refetch()} />
       </main>
     );
-  if (query.isError)
+  }
+
+  if (!user.data || !staffRoles.has(user.data.roleId)) {
     return (
       <main className="main-content">
-        <section className="panel error-box" role="alert">
-          <p>{query.error.message}</p>
-          <button
-            className="text-action"
-            type="button"
-            disabled={query.isFetching}
-            onClick={() => void query.refetch()}
-          >
-            Повторить
-          </button>
+        <section className="panel feature-stack" role="alert">
+          <h1>Доступ предоставляется сотрудникам и преподавателям</h1>
+          <div>
+            <button type="button" className="secondary-button" onClick={() => {
+              authApi.logout();
+              queryClient.clear();
+              void navigate("/login", { replace: true });
+            }}>Вернуться ко входу</button>
+          </div>
         </section>
       </main>
     );
-  return <>{children}</>;
+  }
+
+  return <Outlet context={user.data} />;
 }
