@@ -14,7 +14,6 @@ from app.models.user import User
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
-
 async def get_current_user(
     credentials: Annotated[
         HTTPAuthorizationCredentials | None,

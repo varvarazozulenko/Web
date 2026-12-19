@@ -5,7 +5,7 @@ from app.models.role import Role
 
 INITIAL_ROLES = [
     {"id": "teacher", "title": "Преподаватель"},
-    {"id": "tutor", "title": "Наставник"},
+    {"id": "tutor", "title": "Тьютор"},
     {"id": "admin", "title": "Администратор"},
 ]
 

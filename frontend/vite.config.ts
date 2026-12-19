@@ -6,9 +6,15 @@ export default defineConfig(({ mode }) => {
   const apiTarget = API_PROXY_TARGET || 'http://localhost:8000';
 
   return {
+    base: mode === 'github-pages' ? '/Web/' : '/',
     plugins: [react()],
     server: {
-      proxy: { '/api': { target: apiTarget, changeOrigin: true } },
+      proxy: {
+        '/api': {
+          target: apiTarget,
+          changeOrigin: true,
+        },
+      },
     },
   };
 });
